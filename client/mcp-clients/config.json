@@ -32,6 +32,17 @@
                 "run",
                 "C:\\Users\\Shirkant\\work\\learn\\AI\\MCP\\server\\weather_mcp\\main.py"
             ]
+        },
+        "job_recommendation": {
+            "command": "C:\\Users\\Shirkant\\.local\\bin\\uv.exe",
+            "args": [
+                "run",
+                "--with",
+                "mcp[cli]",
+                "mcp",
+                "run",
+                "C:\\Users\\Shirkant\\work\\learn\\AI\\MCP\\server\\job_recommendation\\mcp_server.py"
+            ]
         }
     }
 }

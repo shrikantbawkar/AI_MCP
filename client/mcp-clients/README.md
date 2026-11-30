@@ -1,6 +1,6 @@
 # LangChain MCP Client
 
-This project is an interactive command-line client that connects a Google Gemini model to tools exposed by three Model Context Protocol (MCP) servers. The client reads the server launch commands from `config.json`, starts each server over standard input/output (stdio), discovers its tools, and gives those tools to a LangChain agent.
+This project is an interactive command-line client that connects a Google Gemini model to tools exposed by four Model Context Protocol (MCP) servers. The client reads the server launch commands from `config.json`, starts each server over standard input/output (stdio), discovers its tools, and gives those tools to a LangChain agent.
 
 ## MCP servers and tools
 
@@ -9,14 +9,18 @@ This project is an interactive command-line client that connects a Google Gemini
 | `terminal_server` | Terminal server | `run_command` | `command` (string) | Runs a terminal command with the MCP server's configured workspace as its working directory and returns its output. |
 | `addition_server` | Addition server | `do_addition` | `a` (integer), `b` (integer) | Adds two integers and returns their sum. |
 | `check_weather` | Weather server | `check_weather` | `location` (string) | Fetches current conditions for a city or location from wttr.in. |
+| `job_recommendation` | Job recommendation server | `fetchlinkedin`, `fetchnaukri` | `listofkey` | Searches LinkedIn or Naukri for jobs by keyword through Apify actors. |
 
 The model chooses a tool based on the user's request. For example, try:
 
 - `Add 17 and 25.`
 - `What's the current weather in London?`
 - `Run the command "dir" in the workspace.`
+- `Find LinkedIn jobs for "Python developer"`.
+- `Find Naukri jobs for "Data analyst"`.
 
 The weather service needs internet access. Its response is provided by wttr.in and may be unavailable if that service or the network is down.
+The job recommendation service needs an Apify API token and valid LinkedIn and Naukri actor IDs.
 
 ## Requirements
 
@@ -44,7 +48,7 @@ The client dependencies are declared in `pyproject.toml` and pinned by `uv.lock`
 
    Keep this key private. Do not commit `.env` or paste the key into `config.json`.
 
-4. Check `config.json`. Its `mcpServers` object must contain the three server entries shown above. Each entry supplies a `command` and `args` used to start that MCP server. The current file contains absolute paths to `uv.exe` and the server scripts; update those paths to match where you cloned or moved this repository. For example, update the `C:\\Users\\...` paths if your Windows username or checkout location differs.
+4. Check `config.json`. Its `mcpServers` object must contain the four server entries shown above. Each entry supplies a `command` and `args` used to start that MCP server. The current file contains absolute paths to `uv.exe` and the server scripts; update those paths to match where you cloned or moved this repository. For example, update the `C:\\Users\\...` paths if your Windows username or checkout location differs.
 
    The config's launch command uses the equivalent of:
 
@@ -52,17 +56,28 @@ The client dependencies are declared in `pyproject.toml` and pinned by `uv.lock`
    uv run --with mcp[cli] mcp run <path-to-server-main.py>
    ```
 
-   The three script paths should point to:
+   The four script paths should point to:
 
    ```text
    server/terminal_server/main.py
    server/addition_server/main.py
    server/weather_mcp/main.py
+   server/job_recommendation/mcp_server.py
    ```
 
    These paths are relative to the repository root when locating the files; in `config.json`, provide the actual absolute paths required by your machine.
 
-5. Ensure the terminal server's configured workspace directory exists. In `server/terminal_server/main.py`, its default is `~/work/learn/AI/MCP_Server/workspace`; change that value if you want commands to start in a different directory.
+5. Configure the job recommendation server. Create `server/job_recommendation/.env` or set environment variables in the process environment:
+
+   ```dotenv
+   APIFY_API_TOKEN=your_apify_api_token
+   LINKEDIN_ACTOR_ID=your_linkedin_apify_actor_id
+   NAUKRI_ACTOR_ID=your_naukri_apify_actor_id
+   ```
+
+   Keep these credentials private. The server loads variables through `python-dotenv`.
+
+6. Ensure the terminal server's configured workspace directory exists. In `server/terminal_server/main.py`, its default is `~/work/learn/AI/MCP_Server/workspace`; change that value if you want commands to start in a different directory.
 
 ## Run the client
 
@@ -123,6 +138,16 @@ Accepts two integers and returns `a + b`. For example, a request to add 17 and 2
 
 Accepts a city or location name and retrieves a concise current-weather response from `https://wttr.in/<location>?format=3`. It requires an internet connection and returns the service response as text.
 
+### Job recommendation: `fetchlinkedin(listofkey)`
+
+Sends keywords to the configured Apify LinkedIn actor and returns matching job records. The server runs searches for India by default and requests up to 60 records.
+
+### Job recommendation: `fetchnaukri(listofkey)`
+
+Sends keywords to the configured Apify Naukri actor and returns matching job records. The server runs searches for India by default and requests up to 60 records.
+
+Both tools require `APIFY_API_TOKEN`, plus `LINKEDIN_ACTOR_ID` or `NAUKRI_ACTOR_ID` as appropriate. The tools depend on external Apify actors and can fail when credentials, actor IDs, quotas, or network access are unavailable.
+
 ## Troubleshooting
 
 - **A server fails to start:** Confirm that its script path and the `uv.exe` path in `config.json` exist. On Windows, JSON path separators must be escaped as `\\`.
@@ -130,4 +155,5 @@ Accepts a city or location name and retrieves a concise current-weather response
 - **Gemini authentication fails:** Confirm `GOOGLE_API_KEY` is set in `.env` or the process environment and that the key is valid.
 - **Gemini or tool-calling request fails:** Check internet access and the installed dependency versions (`uv sync` restores versions from `uv.lock`). Read the complete error output for API/model compatibility details.
 - **Weather lookup fails:** Confirm internet access and try another city name; wttr.in is an external service.
+- **Job lookup fails:** Confirm `APIFY_API_TOKEN`, `LINKEDIN_ACTOR_ID`, and `NAUKRI_ACTOR_ID` are set for `server/job_recommendation`. Check the Apify actor availability, account quota, network access, and server startup output.
 - **Terminal command fails:** Confirm the configured workspace exists and that the command is valid for the shell on your operating system.
