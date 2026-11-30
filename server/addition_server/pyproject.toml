@@ -7,7 +7,10 @@ authors = [
     { name = "Shrikant Bawkar", email = "shrikantbawkar@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "mcp>=2.3.0",
+    "python-dotenv>=1.2.4",
+]
 
 [project.scripts]
 addition-server = "addition_server:main"
